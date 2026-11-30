@@ -195,7 +195,7 @@ function render(){
   if(!items.length){app.append(el('div','empty',isOwner?'Add your first wish above.':'No wishes added yet.'));return}
   const cats={};items.forEach(i=>{const k=i.category||'Other';(cats[k]=cats[k]||[]).push(i)});
   Object.keys(cats).sort().forEach(cat=>{
-    app.append(el('h2',null,emoji(cat)+' '+cat));
+    app.append(el('h2',null,cat));
     const grid=el('div','grid');
     cats[cat].forEach(it=>{
       const cl=claims[it.id];
