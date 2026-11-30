@@ -6,18 +6,30 @@
 <title>Christmas Wishlist</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#faf7f2;--card:#fff;--ink:#1f2a24;--mute:#6b756e;--line:#e8e2d8;--green:#1f4d3a;--red:#b3261e;--tint:#eef3ee;--on:#fff;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#121a16;--card:#1a251f;--ink:#f2eee6;--mute:#9aa69e;--line:#2a3830;--green:#7fc4a0;--red:#ff8a80;--tint:#1f2e26;--on:#10201a;color-scheme:dark}}
+:root{--bg:#faf7f2;--card:#fff;--ink:#1f2a24;--mute:#6b756e;--line:#e8e2d8;--green:#1f4d3a;--red:#b3261e;--tint:#eef3ee;--on:#fff;--ice:#a9c4dc;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121a16;--card:#1a251f;--ink:#f2eee6;--mute:#9aa69e;--line:#2a3830;--green:#7fc4a0;--red:#ff8a80;--tint:#1f2e26;--on:#10201a;--ice:#e8f1ff;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
-main{max-width:720px;margin:0 auto;padding:40px 20px 80px}
+main{max-width:720px;margin:0 auto;padding:48px 20px 80px;position:relative;z-index:1}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:6px;background:repeating-linear-gradient(-45deg,var(--red) 0 12px,#fff 12px 24px);z-index:5}
+.snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.snow span{position:absolute;top:-60px;color:var(--ice);user-select:none;animation:fall linear infinite}
+@keyframes fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(50px,115vh) rotate(360deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
 header{text-align:center;margin-bottom:32px}
-.flake{color:var(--red);letter-spacing:.5em;font-size:13px}
-h1{font:600 38px/1.15 Fraunces,Georgia,serif;margin:8px 0 6px;color:var(--green)}
+.flakes{color:var(--red);font-size:46px;letter-spacing:.3em;line-height:1;text-shadow:0 2px 0 var(--line)}
+.flakes b{display:inline-block;font-weight:400;animation:spin 14s linear infinite}
+.flakes b:nth-child(2){animation-duration:20s;animation-direction:reverse;color:var(--green);font-size:58px}
+.pill{display:inline-block;margin-top:14px;background:var(--red);color:#fff;border-radius:999px;padding:6px 16px;font-size:13px;font-weight:600}
+.sub{margin-top:6px}
+.merry{font:600 22px Fraunces,Georgia,serif;color:var(--green);margin-bottom:6px}
+h1{font:600 46px/1.1 Fraunces,Georgia,serif;margin:8px 0 6px;color:var(--green)}
 .sub{color:var(--mute);margin:0}
 h2{font:600 20px Fraunces,Georgia,serif;margin:32px 0 10px;display:flex;align-items:center;gap:10px}
 h2::after{content:"";flex:1;height:1px;background:var(--line)}
-.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.item{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--red);border-radius:14px;transition:transform .15s,box-shadow .15s;padding:14px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.item:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.08)}
+.item.claimed{border-left-color:var(--green)}
 .item.claimed .t{text-decoration:line-through;color:var(--mute)}
 .t{font-weight:500;color:var(--ink);text-decoration:none;word-break:break-word}
 a.t:hover{color:var(--green);text-decoration:underline}
@@ -33,24 +45,30 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .empty{text-align:center;color:var(--mute);padding:40px 0}
 .foot{text-align:center;margin-top:40px}
+@media(prefers-reduced-motion:reduce){.snow{display:none}.flakes b{animation:none}.item{transition:none}}
 @media(max-width:520px){.item{flex-direction:column;align-items:stretch}.act{justify-content:flex-end}.row{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+<div class="snow" id="snow"></div>
 <main>
 <header>
-  <div class="flake">❄ ❄ ❄</div>
+  <div class="flakes"><b>❄</b><b>❅</b><b>❆</b></div>
   <h1>Christmas Wishlist</h1>
   <p class="sub" id="sub">Loading…</p>
+  <div class="pill" id="count"></div>
 </header>
 <div id="app"></div>
 <div class="foot" id="foot"></div>
+<p class="sub" style="text-align:center;margin-top:30px">🎅 Merry Christmas! 🎄</p>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
+// ====== PASTE YOUR SUPABASE VALUES HERE ======
 const SUPABASE_URL = 'https://zfguayiaaccgkjlexapx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_OG5CiIFPAWS9PgmrG10j8g_--s_3tyf';
+// =============================================
 
 const CATS=['Clothes','Shoes','Makeup','Skincare','Jewelry','Accessories','Home','Tech','Books','Other'];
 const app=document.getElementById('app'),sub=document.getElementById('sub'),foot=document.getElementById('foot');
@@ -126,7 +144,7 @@ function render(){
   if(!items.length){app.append(el('div','empty',isOwner?'Add your first wish above.':'No wishes added yet.'));return}
   const cats={};items.forEach(i=>(cats[i.category||'Other']??=[]).push(i));
   Object.keys(cats).sort().forEach(cat=>{
-    app.append(el('h2',null,cat));
+    app.append(el('h2',null,emoji(cat)+' '+cat));
     cats[cat].forEach(it=>{
       const cl=claims[it.id];
       const row=el('div','item'+(cl?' claimed':''));
@@ -139,7 +157,7 @@ function render(){
       if(isOwner){const d=el('button','del','Delete');d.onclick=()=>remove(it);act.append(d)}
       else if(cl){
         const mine=cl.client_id===cid;
-        act.append(el('span','badge','Claimed by '+(mine?'you':cl.claimed_by)));
+        act.append(el('span','badge','🎁 Claimed by '+(mine?'you':cl.claimed_by)));
         if(mine){const u=el('button','ghost','Undo');u.onclick=()=>unclaim(it);act.append(u)}
       }else{const b=el('button',null,'I’ll get this');b.onclick=()=>claim(it);act.append(b)}
       row.append(act);app.append(row);
@@ -163,6 +181,26 @@ function renderFoot(){
     foot.append(f);
   }
 }
+
+// ---- Christmas extras ----
+{
+  const n=new Date(),y=n.getFullYear();
+  let d=new Date(y,11,25);
+  const days=Math.ceil((d-new Date(y,n.getMonth(),n.getDate()))/864e5);
+  const c=document.getElementById('count');
+  c.textContent=days===0?'🎄 Merry Christmas!':days<0?'🎄 Hope you had a wonderful Christmas!':'🎄 '+days+' day'+(days===1?'':'s')+' until Christmas';
+  const snow=document.getElementById('snow'),ch=['❄','❅','❆'];
+  for(let i=0;i<26;i++){
+    const s=document.createElement('span');
+    s.textContent=ch[i%3];
+    s.style.left=Math.random()*100+'%';
+    s.style.fontSize=(18+Math.random()*34)+'px';
+    s.style.opacity=(.35+Math.random()*.45).toFixed(2);
+    s.style.animationDuration=(12+Math.random()*14)+'s';
+    s.style.animationDelay=(-Math.random()*26)+'s';
+    snow.append(s);
+  }
+})();
 </script>
 </body>
 </html>
