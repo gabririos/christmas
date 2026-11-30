@@ -47,6 +47,19 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 .foot{text-align:center;margin-top:40px}
 @media(prefers-reduced-motion:reduce){.snow span,.flakes b{animation:none!important}.item{transition:none}}
 @media(max-width:520px){.item{flex-direction:column;align-items:stretch}.act{justify-content:flex-end}.row{grid-template-columns:1fr}}
+main{max-width:860px}
+textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.item{border:1px solid var(--line);border-top:5px solid var(--red);border-radius:16px;padding:16px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;min-height:250px}
+.item.claimed{border-left-color:var(--line);border-top-color:var(--green)}
+.t{font-size:17px;font-weight:600;line-height:1.3}
+.desc{color:var(--mute);font-size:13px;white-space:pre-line;word-break:break-word}
+.sp{flex:1}
+.price{font:600 28px Fraunces,Georgia,serif;color:var(--red);line-height:1}
+.view{display:block;text-align:center;text-decoration:none;border:2px solid var(--green);color:var(--green);border-radius:999px;padding:8px 12px;font-weight:600;font-size:14px}
+.view:hover{background:var(--green);color:var(--on)}
+.act{justify-content:space-between;flex-wrap:wrap;min-height:34px}
+@media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.item{padding:12px;min-height:220px}.t{font-size:15px}.price{font-size:22px}}
 </style>
 </head>
 <body>
@@ -99,7 +112,7 @@ const CATS=['Clothes','Shoes','Makeup','Skincare','Jewelry','Accessories','Home'
 const app=document.getElementById('app'),sub=document.getElementById('sub'),foot=document.getElementById('foot'),login=document.getElementById('login');
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const safeUrl=u=>{try{const x=new URL(/^https?:\/\//i.test(u)?u:'https://'+u);return x.protocol==='https:'||x.protocol==='http:'?x.href:null}catch(e){return null}};
-const money=p=>p==null||p===''?'':'$'+Number(p).toLocaleString(undefined,{maximumFractionDigits:2});
+const money=p=>p==null||p===''?'':'$'+Number(p).toLocaleString(undefined,{minimumFractionDigits:Number.isInteger(Number(p))?0:2,maximumFractionDigits:2});
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 
 let cid=store.get('wl_cid');if(!cid){cid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'c'+Date.now().toString(36)+Math.random().toString(36).slice(2);store.set('wl_cid',cid)}
@@ -149,6 +162,7 @@ function addForm(){
   const f=el('form');
   const t=Object.assign(el('input'),{placeholder:'Item title',required:true});
   const u=Object.assign(el('input'),{placeholder:'Link (https://…)',required:true});
+  const d=Object.assign(el('textarea'),{placeholder:'Details (optional): color, size, style…',rows:2});
   const r=el('div','row');
   const p=Object.assign(el('input'),{placeholder:'Price',type:'number',min:0,step:'0.01'});
   const c=Object.assign(el('input'),{placeholder:'Category',required:true});
@@ -157,11 +171,11 @@ function addForm(){
   [...new Set([...CATS,...items.map(i=>i.category)])].forEach(x=>{const o=el('option');o.value=x;dl.append(o)});
   r.append(p,c);
   const b=el('button',null,'Add to list');b.type='submit';
-  f.append(t,u,r,b,dl);
+  f.append(t,u,d,r,b,dl);
   f.onsubmit=async e=>{e.preventDefault();
     const link=safeUrl(u.value);if(!link){alert('Please enter a valid link');return}
     b.disabled=true;
-    const {error}=await sb.from('items').insert({title:t.value.trim(),url:link,price:p.value===''?null:Number(p.value),category:c.value.trim()||'Other'});
+    const {error}=await sb.from('items').insert({title:t.value.trim(),url:link,description:d.value.trim()||null,price:p.value===''?null:Number(p.value),category:c.value.trim()||'Other'});
     b.disabled=false;
     if(error){alert('Could not save: '+error.message);return}
     f.reset();load();};
@@ -182,14 +196,16 @@ function render(){
   const cats={};items.forEach(i=>{const k=i.category||'Other';(cats[k]=cats[k]||[]).push(i)});
   Object.keys(cats).sort().forEach(cat=>{
     app.append(el('h2',null,emoji(cat)+' '+cat));
+    const grid=el('div','grid');
     cats[cat].forEach(it=>{
       const cl=claims[it.id];
       const row=el('div','item'+(cl?' claimed':''));
-      const info=el('div');
+      row.append(el('div','t',it.title));
+      if(it.description)row.append(el('div','desc',it.description));
+      row.append(el('div','sp'));
+      if(it.price!=null)row.append(el('div','price',money(it.price)));
       const href=safeUrl(it.url||'');
-      info.append(href?Object.assign(el('a','t',it.title),{href,target:'_blank',rel:'noopener noreferrer'}):el('span','t',it.title));
-      if(it.price!=null)info.append(el('div','meta',money(it.price)));
-      row.append(info);
+      if(href){const a=el('a','view','View item ↗');a.href=href;a.target='_blank';a.rel='noopener noreferrer';row.append(a)}
       const act=el('div','act');
       if(isOwner){const d=el('button','del','Delete');d.onclick=()=>remove(it);act.append(d)}
       else if(cl){
@@ -197,8 +213,9 @@ function render(){
         act.append(el('span','badge','🎁 Claimed by '+(mine?'you':cl.claimed_by)));
         if(mine){const u=el('button','ghost','Undo');u.onclick=()=>unclaim(it);act.append(u)}
       }else{const b=el('button',null,'I’ll get this');b.onclick=()=>claim(it);act.append(b)}
-      row.append(act);app.append(row);
+      row.append(act);grid.append(row);
     });
+    app.append(grid);
   });
 }
 
