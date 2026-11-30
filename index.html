@@ -59,6 +59,13 @@ textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var
 .view:hover{background:var(--green);color:var(--on)}
 .act{justify-content:space-between;flex-wrap:wrap;min-height:34px}
 @media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.item{padding:12px;min-height:220px}.t{font-size:15px}.price{font-size:22px}}
+
+  .item{position:relative}
+.item.claimed{background:var(--tint);padding-top:40px}
+.item.claimed>:not(.act){opacity:.45}
+.item.claimed .t{text-decoration:none}
+.item.claimed::after{content:"✓ CLAIMED";position:absolute;top:0;left:0;right:0;text-align:center;background:var(--green);color:var(--on);border-radius:14px 14px 0 0;padding:6px 0;font:700 12px Inter,system-ui,sans-serif;letter-spacing:.18em;pointer-events:none}
+
 </style>
 </head>
 <body>
