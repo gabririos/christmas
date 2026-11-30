@@ -12,7 +12,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
 main{max-width:720px;margin:0 auto;padding:48px 20px 80px;position:relative;z-index:1}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:6px;background:repeating-linear-gradient(-45deg,var(--red) 0 12px,#fff 12px 24px);z-index:5}
-.snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.snow{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;z-index:0}
 .snow span{position:absolute;top:-60px;color:var(--ice);user-select:none;animation:fall linear infinite}
 @keyframes fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(50px,115vh) rotate(360deg)}}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -45,7 +45,7 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .empty{text-align:center;color:var(--mute);padding:40px 0}
 .foot{text-align:center;margin-top:40px}
-@media(prefers-reduced-motion:reduce){.snow{display:none}.flakes b{animation:none}.item{transition:none}}
+@media(prefers-reduced-motion:reduce){.snow span,.flakes b{animation:none!important}.item{transition:none}}
 @media(max-width:520px){.item{flex-direction:column;align-items:stretch}.act{justify-content:flex-end}.row{grid-template-columns:1fr}}
 </style>
 </head>
@@ -53,11 +53,12 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 <div class="snow" id="snow"></div>
 <main>
 <header>
-  <div class="flakes"><b>❄</b><b>❅</b><b>❆</b></div>
+  <div class="flakes"><b>❄&#xFE0E;</b><b>❅&#xFE0E;</b><b>❆&#xFE0E;</b></div>
   <h1>Christmas Wishlist</h1>
   <p class="sub" id="sub">Loading…</p>
   <div class="pill" id="count"></div>
 </header>
+<div id="login"></div>
 <div id="app"></div>
 <div class="foot" id="foot"></div>
 <p class="sub" style="text-align:center;margin-top:30px">🎅 Merry Christmas! 🎄</p>
@@ -66,31 +67,54 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 // ====== PASTE YOUR SUPABASE VALUES HERE ======
+window.addEventListener('error',function(e){var s=document.getElementById('sub');if(s)s.textContent='Error: '+e.message});
+// ---- Christmas extras ----
+function emoji(c){const k=(c||'').toLowerCase();const m={clothes:'👗',shoes:'👟',makeup:'💄',skincare:'🧴',jewelry:'💍',accessories:'👜',home:'🏡',tech:'🎧',books:'📚',other:'🎁'};return m[k]||'🎁'}
+function christmasExtras(){
+  const n=new Date(),y=n.getFullYear();
+  let d=new Date(y,11,25);
+  const days=Math.ceil((d-new Date(y,n.getMonth(),n.getDate()))/864e5);
+  const c=document.getElementById('count');
+  c.textContent=days===0?'🎄 Merry Christmas!':days<0?'🎄 Hope you had a wonderful Christmas!':'🎄 '+days+' day'+(days===1?'':'s')+' until Christmas';
+  const snow=document.getElementById('snow'),ch=['❄\uFE0E','❅\uFE0E','❆\uFE0E'];
+  for(let i=0;i<26;i++){
+    const s=document.createElement('span');
+    s.textContent=ch[i%3];
+    s.style.left=Math.random()*100+'%';
+    s.style.fontSize=(18+Math.random()*34)+'px';
+    s.style.opacity=(.35+Math.random()*.45).toFixed(2);
+    s.style.animationDuration=(12+Math.random()*14)+'s';
+    s.style.animationDelay=(-Math.random()*26)+'s';
+    snow.append(s);
+  }
+}
+try{christmasExtras()}catch(e){}
 const SUPABASE_URL = 'https://zfguayiaaccgkjlexapx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_OG5CiIFPAWS9PgmrG10j8g_--s_3tyf';
 // =============================================
 
 const CATS=['Clothes','Shoes','Makeup','Skincare','Jewelry','Accessories','Home','Tech','Books','Other'];
-const app=document.getElementById('app'),sub=document.getElementById('sub'),foot=document.getElementById('foot');
+const app=document.getElementById('app'),sub=document.getElementById('sub'),foot=document.getElementById('foot'),login=document.getElementById('login');
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const safeUrl=u=>{try{const x=new URL(/^https?:\/\//i.test(u)?u:'https://'+u);return x.protocol==='https:'||x.protocol==='http:'?x.href:null}catch{return null}};
+const safeUrl=u=>{try{const x=new URL(/^https?:\/\//i.test(u)?u:'https://'+u);return x.protocol==='https:'||x.protocol==='http:'?x.href:null}catch(e){return null}};
 const money=p=>p==null||p===''?'':'$'+Number(p).toLocaleString(undefined,{maximumFractionDigits:2});
-const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 
-let cid=store.get('wl_cid');if(!cid){cid=crypto.randomUUID();store.set('wl_cid',cid)}
+let cid=store.get('wl_cid');if(!cid){cid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'c'+Date.now().toString(36)+Math.random().toString(36).slice(2);store.set('wl_cid',cid)}
 let sb,isOwner=false,items=[],claims={};
 
 if(SUPABASE_URL.startsWith('PASTE')){sub.textContent='Setup needed: paste your Supabase URL and key at the top of the script.';}
 else init();
 
 async function init(){
+  if(typeof supabase==='undefined'){sub.textContent='Could not load. Check your connection or turn off content blockers, then refresh.';return}
   sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  const {data:{session}}=await sb.auth.getSession();
-  isOwner=!!session;
+  try{const r=await sb.auth.getSession();isOwner=!!(r.data&&r.data.session)}catch(e){}
   sub.textContent=isOwner?'Your list — claims stay a surprise 🎁':'Tap “I’ll get this” so nobody doubles up.';
+  renderFoot();
+  window.addEventListener('hashchange',renderFoot);
   await load();
   setInterval(load,20000);
-  renderFoot();
 }
 
 async function load(){
@@ -139,10 +163,10 @@ function addForm(){
 }
 
 function render(){
-  app.replaceChildren();
+  app.innerHTML='';
   if(isOwner)app.append(el('h2',null,'Add a wish'),addForm());
   if(!items.length){app.append(el('div','empty',isOwner?'Add your first wish above.':'No wishes added yet.'));return}
-  const cats={};items.forEach(i=>(cats[i.category||'Other']??=[]).push(i));
+  const cats={};items.forEach(i=>{const k=i.category||'Other';(cats[k]=cats[k]||[]).push(i)});
   Object.keys(cats).sort().forEach(cat=>{
     app.append(el('h2',null,emoji(cat)+' '+cat));
     cats[cat].forEach(it=>{
@@ -166,7 +190,7 @@ function render(){
 }
 
 function renderFoot(){
-  foot.replaceChildren();
+  foot.innerHTML='';login.innerHTML='';
   if(isOwner){const b=el('button','ghost','Log out');b.onclick=async()=>{await sb.auth.signOut();location.hash='';location.reload()};foot.append(b)}
   else if(location.hash==='#owner'){
     const f=el('form');
@@ -178,29 +202,10 @@ function renderFoot(){
       const {error}=await sb.auth.signInWithPassword({email:e.value,password:p.value});
       if(error){alert('Login failed');return}
       location.hash='';location.reload()};
-    foot.append(f);
+    login.append(f);
   }
 }
 
-// ---- Christmas extras ----
-{
-  const n=new Date(),y=n.getFullYear();
-  let d=new Date(y,11,25);
-  const days=Math.ceil((d-new Date(y,n.getMonth(),n.getDate()))/864e5);
-  const c=document.getElementById('count');
-  c.textContent=days===0?'🎄 Merry Christmas!':days<0?'🎄 Hope you had a wonderful Christmas!':'🎄 '+days+' day'+(days===1?'':'s')+' until Christmas';
-  const snow=document.getElementById('snow'),ch=['❄','❅','❆'];
-  for(let i=0;i<26;i++){
-    const s=document.createElement('span');
-    s.textContent=ch[i%3];
-    s.style.left=Math.random()*100+'%';
-    s.style.fontSize=(18+Math.random()*34)+'px';
-    s.style.opacity=(.35+Math.random()*.45).toFixed(2);
-    s.style.animationDuration=(12+Math.random()*14)+'s';
-    s.style.animationDelay=(-Math.random()*26)+'s';
-    snow.append(s);
-  }
-})();
 </script>
 </body>
 </html>
