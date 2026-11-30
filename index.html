@@ -59,6 +59,7 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
   <div class="pill" id="count"></div>
 </header>
 <div id="login"></div>
+<div id="addbox"></div>
 <div id="app"></div>
 <div class="foot" id="foot"></div>
 <p class="sub" style="text-align:center;margin-top:30px">🎅 Merry Christmas! 🎄</p>
@@ -66,7 +67,6 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-// ====== PASTE YOUR SUPABASE VALUES HERE ======
 window.addEventListener('error',function(e){var s=document.getElementById('sub');if(s)s.textContent='Error: '+e.message});
 // ---- Christmas extras ----
 function emoji(c){const k=(c||'').toLowerCase();const m={clothes:'👗',shoes:'👟',makeup:'💄',skincare:'🧴',jewelry:'💍',accessories:'👜',home:'🏡',tech:'🎧',books:'📚',other:'🎁'};return m[k]||'🎁'}
@@ -89,9 +89,11 @@ function christmasExtras(){
   }
 }
 try{christmasExtras()}catch(e){}
+
+// ====== YOUR SUPABASE VALUES ======
 const SUPABASE_URL = 'https://zfguayiaaccgkjlexapx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_OG5CiIFPAWS9PgmrG10j8g_--s_3tyf';
-// =============================================
+// ==================================
 
 const CATS=['Clothes','Shoes','Makeup','Skincare','Jewelry','Accessories','Home','Tech','Books','Other'];
 const app=document.getElementById('app'),sub=document.getElementById('sub'),foot=document.getElementById('foot'),login=document.getElementById('login');
@@ -111,6 +113,7 @@ async function init(){
   sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   try{const r=await sb.auth.getSession();isOwner=!!(r.data&&r.data.session)}catch(e){}
   sub.textContent=isOwner?'Your list — claims stay a surprise 🎁':'Tap “I’ll get this” so nobody doubles up.';
+  if(isOwner)document.getElementById('addbox').append(el('h2',null,'Add a wish'),addForm());
   renderFoot();
   window.addEventListener('hashchange',renderFoot);
   await load();
@@ -126,6 +129,9 @@ async function load(){
     const c=await sb.from('claims').select('*');
     (c.data||[]).forEach(r=>claims[r.item_id]=r);
   }
+  const sig=JSON.stringify([items,claims]);
+  if(sig===lastSig)return;
+  lastSig=sig;
   render();
 }
 
@@ -162,9 +168,16 @@ function addForm(){
   return f;
 }
 
+function updateCats(){
+  const dl=document.getElementById('cats');if(!dl)return;
+  dl.innerHTML='';
+  [...new Set([...CATS,...items.map(i=>i.category)])].forEach(x=>{const o=el('option');o.value=x;dl.append(o)});
+}
+
+let lastSig='';
 function render(){
   app.innerHTML='';
-  if(isOwner)app.append(el('h2',null,'Add a wish'),addForm());
+  updateCats();
   if(!items.length){app.append(el('div','empty',isOwner?'Add your first wish above.':'No wishes added yet.'));return}
   const cats={};items.forEach(i=>{const k=i.category||'Other';(cats[k]=cats[k]||[]).push(i)});
   Object.keys(cats).sort().forEach(cat=>{
@@ -205,7 +218,6 @@ function renderFoot(){
     login.append(f);
   }
 }
-
 </script>
 </body>
 </html>
