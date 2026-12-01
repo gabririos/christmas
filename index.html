@@ -53,19 +53,18 @@ textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var
 .item{border:1px solid var(--line);border-top:5px solid var(--red);border-radius:16px;padding:16px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;min-height:250px}
 .item.claimed{border-left-color:var(--line);border-top-color:var(--green)}
 .t{font-size:17px;font-weight:600;line-height:1.3}
-.desc{color:var(--ink);background:var(--tint);border-radius:10px;padding:7px 10px;font-size:14px;font-weight:500;line-height:1.4;white-space:pre-line;word-break:break-word}.sp{flex:1}
+.desc{color:var(--ink);background:var(--tint);border-radius:10px;padding:7px 10px;font-size:14px;font-weight:500;line-height:1.4;white-space:pre-line;word-break:break-word}
+.sp{flex:1}
 .price{font:600 28px Fraunces,Georgia,serif;color:var(--red);line-height:1}
 .view{display:block;text-align:center;text-decoration:none;border:2px solid var(--green);color:var(--green);border-radius:999px;padding:8px 12px;font-weight:600;font-size:14px}
 .view:hover{background:var(--green);color:var(--on)}
 .act{justify-content:space-between;flex-wrap:wrap;min-height:34px}
 @media(max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.item{padding:12px;min-height:220px}.t{font-size:15px}.price{font-size:22px}}
-
-  .item{position:relative}
+.item{position:relative}
 .item.claimed{background:var(--tint);padding-top:40px}
 .item.claimed>:not(.act){opacity:.45}
 .item.claimed .t{text-decoration:none}
 .item.claimed::after{content:"✓ CLAIMED";position:absolute;top:0;left:0;right:0;text-align:center;background:var(--green);color:var(--on);border-radius:14px 14px 0 0;padding:6px 0;font:700 12px Inter,system-ui,sans-serif;letter-spacing:.18em;pointer-events:none}
-
 </style>
 </head>
 <body>
@@ -108,11 +107,9 @@ function christmasExtras(){
   }
 }
 try{christmasExtras()}catch(e){}
-
-// ====== YOUR SUPABASE VALUES ======
 const SUPABASE_URL = 'https://zfguayiaaccgkjlexapx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_OG5CiIFPAWS9PgmrG10j8g_--s_3tyf';
-// ==================================
+// =============================================
 
 const CATS=['Clothes','Shoes','Makeup','Skincare','Jewelry','Accessories','Home','Tech','Books','Other'];
 const app=document.getElementById('app'),sub=document.getElementById('sub'),foot=document.getElementById('foot'),login=document.getElementById('login');
@@ -129,22 +126,25 @@ else init();
 
 async function init(){
   if(typeof supabase==='undefined'){sub.textContent='Could not load. Check your connection or turn off content blockers, then refresh.';return}
-  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  let st;try{st=window.sessionStorage}catch(e){}
+  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:st}});
   try{const r=await sb.auth.getSession();isOwner=!!(r.data&&r.data.session)}catch(e){}
   sub.textContent=isOwner?'Your list — claims stay a surprise 🎁':'Tap “I’ll get this” so nobody doubles up.';
   if(isOwner)document.getElementById('addbox').append(el('h2',null,'Add a wish'),addForm());
   renderFoot();
-  window.addEventListener('hashchange',renderFoot);
+  window.addEventListener('hashchange',function(){renderFoot();lastSig='';load()});
   await load();
   setInterval(load,20000);
 }
+
+function ownerGate(){return !isOwner&&location.hash==='#owner'}
 
 async function load(){
   const it=await sb.from('items').select('*').order('created_at');
   if(it.error){sub.textContent='Could not load the list.';return}
   items=it.data;
   claims={};
-  if(!isOwner){
+  if(!isOwner&&!ownerGate()){
     const c=await sb.from('claims').select('*');
     (c.data||[]).forEach(r=>claims[r.item_id]=r);
   }
@@ -213,7 +213,8 @@ function render(){
       const href=safeUrl(it.url||'');
       if(href){const a=el('a','view','View item ↗');a.href=href;a.target='_blank';a.rel='noopener noreferrer';row.append(a)}
       const act=el('div','act');
-      if(isOwner){const d=el('button','del','Delete');d.onclick=()=>remove(it);act.append(d)}
+      if(ownerGate()){}
+      else if(isOwner){const d=el('button','del','Delete');d.onclick=()=>remove(it);act.append(d)}
       else if(cl){
         const mine=cl.client_id===cid;
         act.append(el('span','badge','🎁 Claimed by '+(mine?'you':cl.claimed_by)));
